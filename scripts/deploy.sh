@@ -17,7 +17,7 @@ git push origin main --tags || echo "(push failed, continuing: tag $TAG is local
 rsync -az --delete \
   --exclude node_modules --exclude dist --exclude .git \
   --exclude .env --exclude backups --exclude .DS_Store \
-  ./ "$SERVER:~/bar-app/"
+  ./ "$SERVER:~/Projects/bar-app/"
 
-ssh "$SERVER" "zsh -lc 'cd ~/bar-app && docker compose up -d --build $* && docker compose ps'"
+ssh "$SERVER" "zsh -lc 'cd ~/Projects/bar-app && docker compose up -d --build $* && docker compose ps'"
 echo "Deployed $TAG"
