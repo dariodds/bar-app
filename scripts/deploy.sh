@@ -2,7 +2,7 @@
 # Usage: ./scripts/deploy.sh            (deploys everything)
 #        ./scripts/deploy.sh db backup  (only these services)
 set -eu
-SERVER="admin@macserver.local"          # <- adjust
+SERVER="bar-server"          # <- adjust
 cd "$(dirname "$0")/.."
 
 # Refuse to deploy uncommitted work, so every deployment matches a commit
