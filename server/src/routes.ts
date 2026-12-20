@@ -160,14 +160,19 @@ export async function registerRoutes(app: FastifyInstance) {
 
   app.get('/api/events/:eventId/orders', async (req) => {
     const { eventId } = parse(z.object({ eventId: id }), req.params);
-    const { status } = parse(
-      z.object({ status: z.nativeEnum(OrderStatus).optional() }),
+    const { status, workstation: ws, sort, limit } = parse(
+      z.object({
+        status: z.nativeEnum(OrderStatus).optional(),
+        workstation: workstation.optional(),
+        sort: z.enum(['asc', 'desc']).default('asc'),
+        limit: z.coerce.number().int().min(1).max(1000).default(300),
+      }),
       req.query,
     );
     return prisma.order.findMany({
-      where: { eventId, ...(status ? { status } : {}) },
-      orderBy: { createdAtClient: 'asc' },
-      take: 500,
+      where: { eventId, ...(status ? { status } : {}), ...(ws ? { workstation: ws } : {}) },
+      orderBy: { createdAtClient: sort },
+      take: limit,
       include: {
         waiter: { select: { id: true, name: true } },
         items: { include: { drink: { select: { name: true, category: true } } } },
