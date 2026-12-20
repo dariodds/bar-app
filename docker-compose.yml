@@ -1,0 +1,88 @@
+# Bar order system - server stack (Postgres + app + backup)
+# Start:  docker compose up -d --build
+# Logs:   docker compose logs -f app
+# Stop:   docker compose down        (data is kept; never use "down -v" during an event!)
+
+name: bar
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    # Debian-based image (not alpine): avoids collation differences between machines.
+    # After the first pull, pin the exact patch version (e.g. postgres:17.x-bookworm)
+    # and use the SAME tag on the main and the spare Mac.
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bar}
+      POSTGRES_USER: ${POSTGRES_USER:-bar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      TZ: Europe/Brussels
+    volumes:
+      # Named volume (NOT a Mac bind mount): safe and fast for a database.
+      # Postgres 17 path. If you move to Postgres 18+, check the image docs for the new mount path.
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Only reachable from the server itself (Prisma Studio, psql). Not exposed to the Wi-Fi/LAN.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    logging: *logging
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TZ: Europe/Brussels
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bar}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-bar}?schema=public
+    ports:
+      # Workstations open http://<server-ip>:3000
+      - "3000:3000"
+    healthcheck:
+      # The slim image has no curl, so use Node itself.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *logging
+
+  backup:
+    # Same image/version as the database, so pg_dump always matches the server version.
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-bar}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-bar}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-180}   # every 3 minutes
+      BACKUP_KEEP: ${BACKUP_KEEP:-720}                           # ~36 h of dumps at 3 min
+      TZ: Europe/Brussels
+    volumes:
+      - ./backups:/backups                   # normal Mac folder; sync it to USB / spare Mac
+      - ./scripts/backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
+    logging: *logging
+
+volumes:
+  pgdata:
