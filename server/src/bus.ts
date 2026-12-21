@@ -8,7 +8,9 @@ export type ChangeMessage =
   | { type: 'order_created'; eventId: number; orderId: string }
   | { type: 'order_updated'; eventId: number; orderId: string; status: string }
   | { type: 'handin_created'; eventId: number }
-  | { type: 'event_closed'; eventId: number };
+  | { type: 'event_closed'; eventId: number }
+  | { type: 'menu_changed' }
+  | { type: 'events_changed' };
 
 export function publish(msg: ChangeMessage) {
   bus.emit('change', msg);

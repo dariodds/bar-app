@@ -1,20 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CancelReason, OrderStatus, OrderType, Prisma } from '@prisma/client';
+import { CancelReason, OrderStatus, OrderType } from '@prisma/client';
 import { prisma } from './db';
 import { publish, bus } from './bus';
 import { HttpError, parse, uuid, isoDate, id, workstation } from './http';
+import { assertEventActive, assertEventOpen, isForeignKeyViolation, isUniqueViolation } from './guards';
+import { registerAdminRoutes } from './admin';
 
-const isUniqueViolation = (e: unknown) =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
-const isForeignKeyViolation = (e: unknown) =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003';
-
-/** Once an event is closed, nothing may change in it any more. */
-async function assertEventOpen(eventId: number) {
-  const closing = await prisma.closing.findUnique({ where: { eventId } });
-  if (closing) throw new HttpError(409, 'This event is already closed');
-}
 
 export async function registerRoutes(app: FastifyInstance) {
   // ---------- health ----------
@@ -48,8 +40,16 @@ export async function registerRoutes(app: FastifyInstance) {
 
   // ---------- reference data ----------
   app.get('/api/events', async () =>
-    prisma.event.findMany({ orderBy: { date: 'desc' } }),
+    prisma.event.findMany({
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      include: {
+        _count: { select: { orders: true, handIns: true } },
+        closing: { select: { closedAt: true } },
+      },
+    }),
   );
+
+  await registerAdminRoutes(app);
 
   app.get('/api/events/:eventId/menu', async (req) => {
     const { eventId } = parse(z.object({ eventId: id }), req.params);
@@ -86,6 +86,7 @@ export async function registerRoutes(app: FastifyInstance) {
     if (existing) return reply.code(200).send({ ...existing, duplicate: true });
 
     await assertEventOpen(b.eventId);
+    await assertEventActive(b.eventId);
 
     // Merge repeated drinks into one line each
     const quantities = new Map<number, number>();

@@ -37,6 +37,8 @@ model Event {
   id        Int      @id @default(autoincrement())
   name      String
   date      DateTime @db.Date
+  /// Only active events can be chosen on the order screens and in drink list management
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
   menu    EventDrink[]

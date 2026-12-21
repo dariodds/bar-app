@@ -23,15 +23,23 @@ export function useServerStatus(): boolean | null {
   return online;
 }
 
+export type LiveMessage = { type: string; [key: string]: unknown };
+
 /** Calls onChange whenever the server reports a change (Server-Sent Events, reconnects by itself). */
-export function useLiveUpdates(onChange: () => void) {
+export function useLiveUpdates(onChange: (msg: LiveMessage) => void) {
   const callback = useRef(onChange);
   useEffect(() => {
     callback.current = onChange;
   }, [onChange]);
   useEffect(() => {
     const source = new EventSource('/api/stream');
-    source.onmessage = () => callback.current();
+    source.onmessage = (e) => {
+      try {
+        callback.current(JSON.parse(e.data));
+      } catch {
+        callback.current({ type: 'unknown' });
+      }
+    };
     return () => source.close();
   }, []);
 }

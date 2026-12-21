@@ -1,9 +1,20 @@
-export type EventRow = { id: number; name: string; date: string };
+export type EventRow = {
+  id: number;
+  name: string;
+  date: string;
+  active?: boolean; // missing in copies saved by older versions: counts as active
+  _count?: { orders: number; handIns: number };
+  closing?: { closedAt: string } | null;
+};
+/** Only active events can be chosen on the order screens and in drink list management. */
+export const isActive = (e: EventRow) => e.active !== false;
+export type Drink = { id: number; name: string; category: string; active: boolean };
 export type MenuRow = {
   id: number;
   drinkId: number;
   ticketCost: number;
   available: boolean;
+  sortOrder: number;
   drink: { name: string; category: string };
 };
 export type OrderStatus = 'IN_PREPARATION' | 'DELIVERED' | 'CANCELLED';
@@ -69,6 +80,26 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 export const api = {
   events: () => request<EventRow[]>('GET', '/api/events'),
   menu: (eventId: number) => request<MenuRow[]>('GET', `/api/events/${eventId}/menu`),
+
+  // management
+  createEvent: (b: { name: string; date: string }) => request<EventRow>('POST', '/api/events', b),
+  updateEvent: (id: number, b: { name?: string; date?: string; active?: boolean }) => request<EventRow>('PATCH', `/api/events/${id}`, b),
+  deleteEvent: (id: number) => request<{ ok: true }>('DELETE', `/api/events/${id}`),
+  drinks: () => request<Drink[]>('GET', '/api/drinks'),
+  createDrink: (b: { name: string; category: string }) => request<Drink>('POST', '/api/drinks', b),
+  updateDrink: (id: number, b: { name?: string; category?: string; active?: boolean }) =>
+    request<Drink>('PATCH', `/api/drinks/${id}`, b),
+  addToMenu: (eventId: number, b: { drinkId: number; ticketCost: number; available?: boolean }) =>
+    request<MenuRow>('POST', `/api/events/${eventId}/menu`, b),
+  updateMenuItem: (eventId: number, drinkId: number, b: { ticketCost?: number; available?: boolean }) =>
+    request<MenuRow>('PATCH', `/api/events/${eventId}/menu/${drinkId}`, b),
+  removeFromMenu: (eventId: number, drinkId: number) =>
+    request<{ ok: true }>('DELETE', `/api/events/${eventId}/menu/${drinkId}`),
+  reorderMenu: (eventId: number, drinkIds: number[]) =>
+    request<{ ok: true }>('PUT', `/api/events/${eventId}/menu/order`, { drinkIds }),
+  copyMenu: (eventId: number, fromEventId: number) =>
+    request<{ added: number }>('POST', `/api/events/${eventId}/menu/copy`, { fromEventId }),
+
   orders: (eventId: number, q: { status?: OrderStatus; workstation?: string; sort?: 'asc' | 'desc'; limit?: number }) => {
     const params = new URLSearchParams();
     if (q.status) params.set('status', q.status);

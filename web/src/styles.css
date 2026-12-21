@@ -68,3 +68,19 @@ header .btn { background: #2b323b; color: #fff; border-color: #3a424d; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
 .spacer { flex: 1; }
 .switch { flex-wrap: wrap; }
+
+/* management */
+.panel { background: #fff; border-radius: 14px; padding: 8px 20px 20px; }
+.table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
+.table th { text-align: left; font-size: 13px; color: #5b6470; padding: 8px 10px; border-bottom: 2px solid #e5e7eb; }
+.table td { padding: 8px 10px; border-bottom: 1px solid #eef0f3; vertical-align: middle; }
+.table tr.current { background: #eff6ff; }
+.table tr.off td { opacity: .55; }
+.table input { width: 100%; }
+.table input.cost { width: 80px; }
+input, select { font: inherit; padding: 10px; border: 2px solid #c7ccd3; border-radius: 8px; background: #fff; }
+input.cost { width: 90px; }
+.form-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.form-row input:not(.cost):not([type=date]) { flex: 1 1 200px; }
+.row-actions { white-space: nowrap; }
+.row-actions .btn { margin-right: 6px; }

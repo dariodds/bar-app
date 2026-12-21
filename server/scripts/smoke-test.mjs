@@ -51,6 +51,10 @@ check('lines merged and cost copied from menu', mine[0]?.items.length === 1 && m
 const closeEarly = await call('POST', `/api/events/${event.id}/close`, {});
 check('closing the event is refused while an order is in preparation (409)', closeEarly.status === 409, JSON.stringify(closeEarly));
 
+const deact = await call('PATCH', `/api/events/${event.id}`, { active: false });
+if (deact.status !== 409) await call('PATCH', `/api/events/${event.id}`, { active: true }); // undo, in case of a bug
+check('an event with an order in preparation cannot be deactivated (409)', deact.status === 409, JSON.stringify(deact));
+
 const d1 = await call('POST', `/api/orders/${orderId}/deliver`, { workstation: 'T' });
 check('deliver works', d1.status === 200 && d1.json?.changed === true, JSON.stringify(d1));
 const d2 = await call('POST', `/api/orders/${orderId}/deliver`, { workstation: 'T' });
@@ -74,6 +78,54 @@ check('cancel repeated is harmless', c2.status === 200 && c2.json?.changed === f
 
 const bad = await call('POST', '/api/orders', { ...order, id: randomUUID(), orderNumber: 'X', items: [{ drinkId: 999999, quantity: 1 }] });
 check('unknown drink is rejected (422)', bad.status === 422, JSON.stringify(bad));
+
+
+// ---------- events, drinks and menu management (works on its own TEST event, removed again at the end) ----------
+const stamp = Date.now();
+const newEvent = (await call('POST', '/api/events', { name: `TEST smoke ${stamp}`, date: '2026-12-31' })).json;
+check('event created', typeof newEvent?.id === 'number', JSON.stringify(newEvent));
+const badDate = await call('POST', '/api/events', { name: 'TEST x', date: 'not-a-date' });
+check('invalid event date is rejected (400)', badDate.status === 400);
+
+const drink = await call('POST', '/api/drinks', { name: `TEST drink ${stamp}`, category: 'TEST' });
+check('drink created', drink.status === 201, JSON.stringify(drink));
+const dupDrink = await call('POST', '/api/drinks', { name: `TEST drink ${stamp}`, category: 'TEST' });
+check('duplicate drink name is refused (409)', dupDrink.status === 409);
+
+const add = await call('POST', `/api/events/${newEvent.id}/menu`, { drinkId: drink.json.id, ticketCost: 4 });
+check('drink added to event menu', add.status === 201 && add.json?.ticketCost === 4, JSON.stringify(add));
+const inactive = await call('PATCH', `/api/events/${newEvent.id}`, { active: false });
+check('an empty event can be deactivated', inactive.status === 200 && inactive.json?.active === false, JSON.stringify(inactive));
+const menuInactive = await call('POST', `/api/events/${newEvent.id}/menu`, { drinkId: drink.json.id, ticketCost: 9 });
+check('drink list of an inactive event cannot be changed (409)', menuInactive.status === 409, JSON.stringify(menuInactive));
+const orderInactive = await call('POST', '/api/orders', { ...order, id: randomUUID(), orderNumber: `T-${stamp}-i`, eventId: newEvent.id });
+check('orders for an inactive event are refused (409)', orderInactive.status === 409, JSON.stringify(orderInactive));
+const reactivated = await call('PATCH', `/api/events/${newEvent.id}`, { active: true });
+check('event can be activated again', reactivated.status === 200 && reactivated.json?.active === true);
+
+const addAgain = await call('POST', `/api/events/${newEvent.id}/menu`, { drinkId: drink.json.id, ticketCost: 4 });
+check('same drink twice on a menu is refused (409)', addAgain.status === 409);
+const upd = await call('PATCH', `/api/events/${newEvent.id}/menu/${drink.json.id}`, { ticketCost: 5, available: false });
+check('ticket cost and availability changed', upd.status === 200 && upd.json?.ticketCost === 5 && upd.json?.available === false, JSON.stringify(upd));
+
+const copy = await call('POST', `/api/events/${newEvent.id}/menu/copy`, { fromEventId: event.id });
+check('menu copied from another event', copy.status === 200 && copy.json?.added === menu.length, JSON.stringify(copy));
+const newMenu = (await call('GET', `/api/events/${newEvent.id}/menu`)).json ?? [];
+check('copied menu has the right size', newMenu.length === menu.length + 1, `got ${newMenu.length}`);
+const reorder = await call('PUT', `/api/events/${newEvent.id}/menu/order`, { drinkIds: newMenu.map((m) => m.drinkId).reverse() });
+const reordered = (await call('GET', `/api/events/${newEvent.id}/menu`)).json ?? [];
+check('menu order changed', reorder.status === 200 && reordered[0]?.drinkId === newMenu.at(-1)?.drinkId, JSON.stringify(reordered.map((m) => m.drinkId)));
+
+const used = await call('DELETE', `/api/events/${event.id}/menu/${beer.drinkId}`);
+check('a drink that was already ordered cannot be removed from the menu (409)', used.status === 409, JSON.stringify(used));
+const removed = await call('DELETE', `/api/events/${newEvent.id}/menu/${drink.json.id}`);
+check('an unused drink can be removed from the menu', removed.status === 200, JSON.stringify(removed));
+
+const delBusy = await call('DELETE', `/api/events/${event.id}`);
+check('an event with orders cannot be deleted (409)', delBusy.status === 409);
+const delNew = await call('DELETE', `/api/events/${newEvent.id}`);
+check('an empty test event can be deleted', delNew.status === 200, JSON.stringify(delNew));
+await call('PATCH', `/api/drinks/${drink.json.id}`, { active: false }); // keep the catalogue tidy
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
