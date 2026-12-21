@@ -1,7 +1,7 @@
 // Sample data for TESTING. Plain JavaScript on purpose, so it also runs inside the production container:
 //   dev Mac:  cd server && npm run seed
 //   server:   docker compose exec app node prisma/seed.js
-// Everything is prefixed "TEST" so it can be told apart from real data (the smoke test only touches TEST data).
+// The event is named "TEST Event" so it can be told apart from real data (the smoke test only touches TEST events).
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
@@ -33,10 +33,7 @@ async function main() {
     });
   }
 
-  for (const name of ['TEST Waiter 1', 'TEST Waiter 2', 'TEST Waiter 3']) {
-    await prisma.waiter.upsert({ where: { name }, update: {}, create: { name } });
-  }
-  console.log('Seed done: event "TEST Event", 5 drinks, 3 waiters.');
+  console.log('Seed done: event "TEST Event", 5 drinks.');
 }
 
 main()

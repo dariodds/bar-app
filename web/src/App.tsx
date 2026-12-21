@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type EventRow, type MenuRow, type Waiter } from './api';
+import { api, type EventRow, type MenuRow } from './api';
 import { useServerStatus } from './hooks';
 import { OpenOrders } from './OpenOrders';
 import { OrderEntry } from './OrderEntry';
@@ -22,7 +22,6 @@ export function App() {
   const [workstation, setWorkstation] = useState<string | null>(store.get('bar.workstation'));
   const [events, setEvents] = useState<EventRow[]>(loadCached('bar.events', []));
   const [eventId, setEventId] = useState<number | null>(Number(store.get('bar.eventId')) || null);
-  const [waiters, setWaiters] = useState<Waiter[]>(loadCached('bar.waiters', []));
   const [menu, setMenu] = useState<MenuRow[]>([]);
   const [tab, setTab] = useState<Tab>('order');
 
@@ -35,9 +34,6 @@ export function App() {
         setEvents(ev);
         store.set('bar.events', JSON.stringify(ev));
         setEventId((current) => (current && ev.some((e) => e.id === current) ? current : (ev[0]?.id ?? null)));
-        const w = await api.waiters();
-        setWaiters(w);
-        store.set('bar.waiters', JSON.stringify(w));
       } catch (e) {
         console.error(e);
       }
@@ -68,7 +64,7 @@ export function App() {
     return (
       <div className="center">
         <h1>Which workstation is this?</h1>
-        <div className="grid waiters">
+        <div className="grid stations">
           {WORKSTATIONS.map((w) => (
             <button key={w} className="tile" onClick={() => pickWorkstation(w)}>{w}</button>
           ))}
@@ -109,7 +105,7 @@ export function App() {
         {eventId === null ? (
           <p className="muted">No event yet. Create one first (Prisma Studio or seed).</p>
         ) : tab === 'order' ? (
-          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} waiters={waiters} menu={menu} />
+          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} menu={menu} />
         ) : (
           <OpenOrders eventId={eventId} workstation={workstation} />
         )}

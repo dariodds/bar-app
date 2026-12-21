@@ -14,12 +14,12 @@ datasource db {
 
 enum OrderStatus {
   IN_PREPARATION // set when the operator confirms the order
-  DELIVERED      // the waiter picked the drinks up
+  DELIVERED      // the drinks were picked up
   CANCELLED
 }
 
 enum OrderType {
-  NORMAL // paid with tickets: counts toward the waiter's expected tickets
+  NORMAL // paid with tickets: counts toward the event's expected tickets
   FREE   // complimentary (staff, VIP, organisers): counts as drinks served, expects no tickets
 }
 
@@ -39,10 +39,10 @@ model Event {
   date      DateTime @db.Date
   createdAt DateTime @default(now())
 
-  menu     EventDrink[]
-  orders   Order[]
-  handIns  TicketHandIn[]
-  closings Closing[]
+  menu    EventDrink[]
+  orders  Order[]
+  handIns TicketHandIn[]
+  closing Closing?
 }
 
 /// Global drink catalogue (no prices here: ticket costs live in the event menu)
@@ -72,15 +72,6 @@ model EventDrink {
   @@index([eventId])
 }
 
-model Waiter {
-  id     Int     @id @default(autoincrement())
-  name   String  @unique
-  active Boolean @default(true)
-
-  orders   Order[]
-  handIns  TicketHandIn[]
-  closings Closing[]
-}
 
 // ---------- Orders ----------
 
@@ -88,7 +79,6 @@ model Waiter {
 model Order {
   id            String       @id @db.Uuid
   eventId       Int
-  waiterId      Int
   workstation   String // e.g. "A" or "B"
   orderNumber   String // generated on the workstation, e.g. "A-001"
   type          OrderType    @default(NORMAL)
@@ -102,12 +92,10 @@ model Order {
   cancelNote    String?
 
   event  Event  @relation(fields: [eventId], references: [id])
-  waiter Waiter @relation(fields: [waiterId], references: [id])
   items  OrderItem[]
   log    OrderStatusLog[]
 
   @@unique([eventId, orderNumber])
-  @@index([eventId, waiterId, status])
   @@index([eventId, status, createdAtClient])
 }
 
@@ -142,12 +130,11 @@ model OrderStatusLog {
 
 // ---------- Ticket reconciliation ----------
 
-/// One record per handover of tickets by a waiter (several per evening are normal).
+/// One record per counted batch of tickets (several per evening are normal; use the note to say whose).
 /// Id is client-generated for the same idempotency reason as orders.
 model TicketHandIn {
   id              String   @id @db.Uuid
   eventId         Int
-  waiterId        Int
   quantity        Int // number of tickets counted
   workstation     String
   createdAtClient DateTime
@@ -155,16 +142,14 @@ model TicketHandIn {
   note            String?
 
   event  Event  @relation(fields: [eventId], references: [id])
-  waiter Waiter @relation(fields: [waiterId], references: [id])
 
-  @@index([eventId, waiterId])
+  @@index([eventId])
 }
 
-/// Locked result when a waiter is closed (snapshot of the figures at that moment)
+/// Locked result when the event is closed (snapshot of the figures at that moment)
 model Closing {
   id               Int      @id @default(autoincrement())
-  eventId          Int
-  waiterId         Int
+  eventId           Int      @unique
   closedAt         DateTime @default(now())
   expectedTickets  Int
   handedInTickets  Int
@@ -172,7 +157,5 @@ model Closing {
   comment          String?
 
   event  Event  @relation(fields: [eventId], references: [id])
-  waiter Waiter @relation(fields: [waiterId], references: [id])
 
-  @@unique([eventId, waiterId])
 }

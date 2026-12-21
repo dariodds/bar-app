@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, type MenuRow, type OrderType, type Waiter } from './api';
+import { api, ApiError, type MenuRow, type OrderType } from './api';
 import { errorMessage, store, uuid } from './util';
 
-type Props = { eventId: number; workstation: string; waiters: Waiter[]; menu: MenuRow[] };
-type Saved = { id: string; orderNumber: string; waiterName: string; tickets: number; at: number };
-type LastOrder = { waiterId: number; counts: Record<number, number> };
+type Props = { eventId: number; workstation: string; menu: MenuRow[] };
+type Saved = { id: string; orderNumber: string; tickets: number; at: number };
+type LastOrder = { counts: Record<number, number> };
 
 const UNDO_SECONDS = 60;
 
@@ -15,8 +15,7 @@ function formatNumber(ws: string, n: number) {
   return `${ws}-${String(n).padStart(3, '0')}`;
 }
 
-export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
-  const [waiterId, setWaiterId] = useState<number | null>(null);
+export function OrderEntry({ eventId, workstation, menu }: Props) {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [table, setTable] = useState('');
   const [type, setType] = useState<OrderType>('NORMAL');
@@ -44,7 +43,6 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
   const lines = menu.filter((m) => (counts[m.drinkId] ?? 0) > 0);
   const totalDrinks = lines.reduce((s, m) => s + counts[m.drinkId], 0);
   const totalTickets = type === 'FREE' ? 0 : lines.reduce((s, m) => s + counts[m.drinkId] * m.ticketCost, 0);
-  const waiter = waiters.find((w) => w.id === waiterId);
 
   const change = (drinkId: number, delta: number) =>
     setCounts((c) => {
@@ -56,7 +54,6 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
     });
 
   const reset = () => {
-    setWaiterId(null);
     setCounts({});
     setTable('');
     setType('NORMAL');
@@ -64,7 +61,7 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
   };
 
   const confirm = async () => {
-    if (!waiter || totalDrinks === 0 || sending) return;
+    if (totalDrinks === 0 || sending) return;
     setSending(true);
     setError('');
     const id = uuid();
@@ -76,7 +73,6 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
           const res = await api.createOrder({
             id,
             eventId,
-            waiterId: waiter.id,
             workstation,
             orderNumber: formatNumber(workstation, n),
             type,
@@ -85,8 +81,8 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
             items: lines.map((m) => ({ drinkId: m.drinkId, quantity: counts[m.drinkId] })),
           });
           store.set(key, String(n));
-          lastOrder.current = { waiterId: waiter.id, counts: { ...counts } };
-          setSaved({ id: res.id, orderNumber: res.orderNumber, waiterName: waiter.name, tickets: totalTickets, at: Date.now() });
+          lastOrder.current = { counts: { ...counts } };
+          setSaved({ id: res.id, orderNumber: res.orderNumber, tickets: totalTickets, at: Date.now() });
           reset();
           break;
         } catch (e) {
@@ -121,7 +117,6 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
 
   const repeat = () => {
     if (!lastOrder.current) return;
-    setWaiterId(lastOrder.current.waiterId);
     setCounts({ ...lastOrder.current.counts });
   };
 
@@ -132,7 +127,7 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
       {saved && undoLeft > 0 && (
         <div className="banner ok">
           <span>
-            Saved <b>{saved.orderNumber}</b> for {saved.waiterName} ({saved.tickets} tickets)
+            Saved <b>{saved.orderNumber}</b> ({saved.tickets} tickets)
           </span>
           <button className="btn small" onClick={undo}>
             Undo ({undoLeft}s)
@@ -141,16 +136,7 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
       )}
       {error && <div className="banner err">{error}</div>}
 
-      <h2>1. Waiter</h2>
-      <div className="grid waiters">
-        {waiters.map((w) => (
-          <button key={w.id} className={`tile ${w.id === waiterId ? 'selected' : ''}`} onClick={() => setWaiterId(w.id)}>
-            {w.name}
-          </button>
-        ))}
-      </div>
-
-      <h2>2. Drinks</h2>
+      <h2>Drinks</h2>
       {byCategory.map(([category, rows]) => (
         <div key={category}>
           <h3>{category}</h3>
@@ -190,8 +176,8 @@ export function OrderEntry({ eventId, workstation, waiters, menu }: Props) {
         <div className="bar-actions">
           <button className="btn" onClick={repeat} disabled={!lastOrder.current}>Repeat last</button>
           <button className="btn" onClick={reset} disabled={sending}>Clear</button>
-          <button className="btn primary" onClick={confirm} disabled={!waiter || totalDrinks === 0 || sending}>
-            {sending ? 'Saving...' : waiter ? `Confirm for ${waiter.name}` : 'Pick a waiter'}
+          <button className="btn primary" onClick={confirm} disabled={totalDrinks === 0 || sending}>
+            {sending ? 'Saving...' : totalDrinks === 0 ? 'Add drinks' : 'Confirm order'}
           </button>
         </div>
       </div>

@@ -1,4 +1,3 @@
-export type Waiter = { id: number; name: string };
 export type EventRow = { id: number; name: string; date: string };
 export type MenuRow = {
   id: number;
@@ -23,13 +22,11 @@ export type OrderRow = {
   status: OrderStatus;
   tableNumber: string | null;
   createdAtClient: string;
-  waiter: Waiter;
   items: { id: number; drinkId: number; quantity: number; ticketCost: number; drink: { name: string; category: string } }[];
 };
 export type CreateOrderBody = {
   id: string;
   eventId: number;
-  waiterId: number;
   workstation: string;
   orderNumber: string;
   type: OrderType;
@@ -71,7 +68,6 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 
 export const api = {
   events: () => request<EventRow[]>('GET', '/api/events'),
-  waiters: () => request<Waiter[]>('GET', '/api/waiters'),
   menu: (eventId: number) => request<MenuRow[]>('GET', `/api/events/${eventId}/menu`),
   orders: (eventId: number, q: { status?: OrderStatus; workstation?: string; sort?: 'asc' | 'desc'; limit?: number }) => {
     const params = new URLSearchParams();

@@ -109,7 +109,6 @@ export function OpenOrders({ eventId, workstation }: Props) {
             <div key={o.id} className={`card ${level}`}>
               <div className="card-head">
                 <b>{o.orderNumber}</b>
-                <span>{o.waiter.name}</span>
                 <span className="muted">{view === 'open' ? `${waiting} min` : new Date(o.createdAtClient).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <ul>
@@ -143,7 +142,7 @@ export function OpenOrders({ eventId, workstation }: Props) {
         <div className="modal-back">
           <div className="modal">
             <h2>Cancel {cancelling.orderNumber}?</h2>
-            <p className="muted">{cancelling.waiter.name}: {cancelling.items.map((i) => `${i.quantity} × ${i.drink.name}`).join(', ')}</p>
+            <p className="muted">{cancelling.items.map((i) => `${i.quantity} × ${i.drink.name}`).join(', ')}</p>
             {REASONS.map(([value, label]) => (
               <label key={value} className="radio">
                 <input type="radio" name="reason" checked={reason === value} onChange={() => setReason(value)} />
