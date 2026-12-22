@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type MenuRow } from './api';
 import { errorMessage, store, uuid } from './util';
 
-type Props = { eventId: number; workstation: string; menu: MenuRow[]; online: boolean | null };
+type Props = { eventId: number; workstation: string; menu: MenuRow[] };
 type Saved = { id: string; orderNumber: string; tickets: number; at: number };
 type LastOrder = { counts: Record<number, number> };
 
@@ -15,7 +15,8 @@ function formatNumber(ws: string, n: number) {
   return `${ws}-${String(n).padStart(3, '0')}`;
 }
 
-export function OrderEntry({ eventId, workstation, menu, online }: Props) {
+export function OrderEntry({ eventId, workstation, menu }: Props) {
+  const [category, setCategory] = useState('');
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [sending, setSending] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -48,6 +49,10 @@ export function OrderEntry({ eventId, workstation, menu, online }: Props) {
     }
     return [...groups];
   }, [menu]);
+
+  const current = byCategory.find(([c]) => c === category) ?? byCategory[0];
+  const currentRows = current ? current[1] : [];
+  const countIn = (rows: MenuRow[]) => rows.reduce((sum, m) => sum + (counts[m.drinkId] ?? 0), 0);
 
   const lines = menu.filter((m) => (counts[m.drinkId] ?? 0) > 0);
   const totalDrinks = lines.reduce((s, m) => s + counts[m.drinkId], 0);
@@ -129,52 +134,51 @@ export function OrderEntry({ eventId, workstation, menu, online }: Props) {
 
   return (
     <div className="entry">
-      {saved && undoLeft > 0 && (
-        <div className="banner ok">
-          <span>
-            Saved <b>{saved.orderNumber}</b> ({saved.tickets} tickets)
+      <aside className="order-panel">
+        <div className="panel-title">
+          <h2>Order</h2>
+          <span className="muted">
+            {totalDrinks} drink{totalDrinks === 1 ? '' : 's'}
           </span>
-          <button className="btn small" onClick={undo}>
-            Undo ({undoLeft}s)
-          </button>
         </div>
-      )}
-      {error && <div className="banner err">{error}</div>}
 
-      <h2>Drinks</h2>
-      {byCategory.map(([category, rows]) => (
-        <div key={category}>
-          <h3>{category}</h3>
-          <div className="grid drinks">
-            {rows.map((m) => {
-              const qty = counts[m.drinkId] ?? 0;
-              return (
-                <div key={m.id} className={`drink ${qty > 0 ? 'active' : ''} ${m.available ? '' : 'unavailable'}`}>
-                  <button className="drink-main" disabled={!m.available} onClick={() => change(m.drinkId, 1)}>
-                    <span className="drink-name">{m.drink.name}</span>
-                    <span className="drink-cost">{m.ticketCost} ticket{m.ticketCost === 1 ? '' : 's'}</span>
-                    {qty > 0 && <span className="qty">{qty}</span>}
-                  </button>
-                  {qty > 0 && (
-                    <button className="minus" onClick={() => change(m.drinkId, -1)} aria-label={`Remove one ${m.drink.name}`}>
-                      −
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+        <div className="order-lines">
+          {lines.length === 0 && <p className="muted empty">Tap a drink to add it.</p>}
+          {lines.map((m) => (
+            <div key={m.drinkId} className="order-line">
+              <div className="line-name">
+                <b>{m.drink.name}</b>
+                <span className="muted small-text">{counts[m.drinkId] * m.ticketCost} ticket{counts[m.drinkId] * m.ticketCost === 1 ? "" : "s"}</span>
+              </div>
+              <div className="stepper">
+                <button onClick={() => change(m.drinkId, -1)} aria-label={`One less ${m.drink.name}`}>−</button>
+                <span className="step-qty">{counts[m.drinkId]}</span>
+                <button onClick={() => change(m.drinkId, 1)} aria-label={`One more ${m.drink.name}`}>+</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {saved && undoLeft > 0 && (
+          <div className="banner ok">
+            <span>
+              Saved <b>{saved.orderNumber}</b> ({saved.tickets} tickets)
+            </span>
+            <button className="btn small" onClick={undo}>
+              Undo ({undoLeft}s)
+            </button>
           </div>
-        </div>
-      ))}
+        )}
+        {error && <div className="banner err">{error}</div>}
 
-      <div className="bar">
-        <div className="bar-info">
-          <span className={`live ${online ? '' : 'down'}`}>{online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}</span>
-          <span className="total">
-            {totalDrinks} drink{totalDrinks === 1 ? '' : 's'} · <b>{totalTickets}</b> tickets
-          </span>
+        <div className="order-total">
+          <span>Tickets</span>
+          <b>{totalTickets}</b>
         </div>
-        <div className="bar-actions">
+        <button className="btn primary confirm-btn" onClick={confirm} disabled={totalDrinks === 0 || sending}>
+          {sending ? 'Saving...' : totalDrinks === 0 ? 'Add drinks' : 'Confirm order'}
+        </button>
+        <div className="panel-actions">
           <button className="btn" onClick={repeat} disabled={!lastOrder.current}>Repeat last</button>
           <button
             className={`btn clear-btn ${confirmClear ? 'danger' : ''}`}
@@ -186,11 +190,39 @@ export function OrderEntry({ eventId, workstation, menu, online }: Props) {
           >
             {confirmClear ? 'Really clear?' : 'Clear'}
           </button>
-          <button className="btn primary" onClick={confirm} disabled={totalDrinks === 0 || sending}>
-            {sending ? 'Saving...' : totalDrinks === 0 ? 'Add drinks' : 'Confirm order'}
-          </button>
         </div>
-      </div>
+      </aside>
+
+      <section className="picker-area">
+        <div className="cat-bar seg">
+          {byCategory.map(([c, rows]) => {
+            const n = countIn(rows);
+            return (
+              <button key={c} className={`btn ${current && current[0] === c ? 'primary' : ''}`} onClick={() => setCategory(c)}>
+                {c}
+                {n > 0 && <span className="cat-badge">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="drink-grid">
+          {currentRows.map((m) => {
+            const qty = counts[m.drinkId] ?? 0;
+            return (
+              <button
+                key={m.id}
+                className={`drink ${qty > 0 ? 'active' : ''} ${m.available ? '' : 'unavailable'}`}
+                disabled={!m.available}
+                onClick={() => change(m.drinkId, 1)}
+              >
+                <span className="drink-name">{m.drink.name}</span>
+                <span className="drink-cost">{m.ticketCost} ticket{m.ticketCost === 1 ? '' : 's'}</span>
+                {qty > 0 && <span className="qty">{qty}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

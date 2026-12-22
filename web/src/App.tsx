@@ -118,7 +118,7 @@ export function App() {
   const [title, subtitle] = titles[tab];
 
   return (
-    <div className="shell">
+    <div className={`shell ${tab === 'order' ? 'fit' : ''}`}>
       <header className="topbar">
         <div className="titleblock">
           <div className="eyebrow">
@@ -167,7 +167,7 @@ export function App() {
         ) : eventId === null ? (
           <p className="muted">No active event. Create or activate one under the gear icon, then "Events".</p>
         ) : tab === 'order' ? (
-          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} menu={menu} online={online} />
+          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} menu={menu} />
         ) : (
           <OpenOrders eventId={eventId} workstation={workstation} />
         )}
