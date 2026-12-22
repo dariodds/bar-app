@@ -104,6 +104,14 @@ const sum = (await call('GET', `/api/events/${ev.id}/report`)).json?.summary;
 check('report: expected tickets only count the order that was not cancelled', sum?.expectedTickets === expected, JSON.stringify(sum));
 check('report: hand-ins, order counts and difference', sum?.handedInTickets === 4 && sum?.orders === 1 && sum?.cancelledOrders === 1 && sum?.openOrders === 0 && sum?.difference === 4 - expected, JSON.stringify(sum));
 
+if (other.drinkId !== beer.drinkId) {
+  const perDrink = (await call('GET', `/api/events/${ev.id}/report`)).json?.perDrink ?? [];
+  const beerRow = perDrink.find((r) => r.drink === beer.drink.name);
+  const otherRow = perDrink.find((r) => r.drink === other.drink.name);
+  check('per drink: a fully cancelled drink shows ordered 3, cancelled 3, served 0, 0 tickets', beerRow?.orderedDrinks === 3 && beerRow?.cancelledDrinks === 3 && beerRow?.totalDrinks === 0 && beerRow?.tickets === 0, JSON.stringify(beerRow));
+  check('per drink: a delivered drink shows ordered 2, served 2 and its tickets', otherRow?.orderedDrinks === 2 && otherRow?.cancelledDrinks === 0 && otherRow?.totalDrinks === 2 && otherRow?.tickets === expected, JSON.stringify(otherRow));
+}
+
 const bad = await call('POST', '/api/orders', { ...order, id: randomUUID(), orderNumber: `T-${stamp}-x`, items: [{ drinkId: 999999, quantity: 1 }] });
 check('unknown drink is rejected (422)', bad.status === 422, JSON.stringify(bad));
 

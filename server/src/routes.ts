@@ -331,12 +331,14 @@ export async function registerRoutes(app: FastifyInstance) {
 
     const perDrink = await prisma.$queryRaw`
       SELECT d."name" AS drink, d."category" AS category,
-        SUM(i."quantity")::int AS "totalDrinks",
-        SUM(i."quantity" * i."ticketCost")::int AS tickets
+        SUM(i."quantity")::int AS "orderedDrinks",
+        SUM(CASE WHEN od."status" = 'CANCELLED' THEN i."quantity" ELSE 0 END)::int AS "cancelledDrinks",
+        SUM(CASE WHEN od."status" <> 'CANCELLED' THEN i."quantity" ELSE 0 END)::int AS "totalDrinks",
+        SUM(CASE WHEN od."status" <> 'CANCELLED' THEN i."quantity" * i."ticketCost" ELSE 0 END)::int AS tickets
       FROM "Order" od
       JOIN "OrderItem" i ON i."orderId" = od."id"
       JOIN "Drink" d ON d."id" = i."drinkId"
-      WHERE od."eventId" = ${eventId} AND od."status" <> 'CANCELLED'
+      WHERE od."eventId" = ${eventId}
       GROUP BY d."name", d."category"
       ORDER BY "totalDrinks" DESC, d."name"`;
 

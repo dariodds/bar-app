@@ -8,6 +8,21 @@ export type EventRow = {
 };
 /** Only active events can be chosen on the order screens and in drink list management. */
 export const isActive = (e: EventRow) => e.active !== false;
+export type Report = {
+  summary: {
+    expectedTickets: number;
+    handedInTickets: number;
+    openOrders: number;
+    orders: number;
+    cancelledOrders: number;
+    drinks: number;
+    difference: number;
+    closed: boolean;
+  };
+  closing: { closedAt: string; expectedTickets: number; handedInTickets: number; difference: number; comment: string | null } | null;
+  perDrink: { drink: string; category: string; orderedDrinks: number; cancelledDrinks: number; totalDrinks: number; tickets: number }[];
+  perWorkstation: { workstation: string; orders: number; drinks: number; tickets: number }[];
+};
 export type Drink = { id: number; name: string; category: string; active: boolean };
 export type MenuRow = {
   id: number;
@@ -75,6 +90,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 export const api = {
   events: () => request<EventRow[]>('GET', '/api/events'),
   menu: (eventId: number) => request<MenuRow[]>('GET', `/api/events/${eventId}/menu`),
+
+  report: (eventId: number) => request<Report>('GET', `/api/events/${eventId}/report`),
 
   // management
   createEvent: (b: { name: string; date: string }) => request<EventRow>('POST', '/api/events', b),

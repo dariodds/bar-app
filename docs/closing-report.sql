@@ -20,14 +20,16 @@ LEFT JOIN "OrderItem" i ON i."orderId" = od."id"
 WHERE od."eventId" = :event_id;
 -- difference = handed_in_tickets - expected_tickets   (negative = tickets missing)
 
--- 2) Drinks served per drink
+-- 2) Per drink: ordered, cancelled, served (= ordered - cancelled) and tickets (served drinks only)
 SELECT d."name" AS drink, d."category" AS category,
-  SUM(i."quantity")::int AS total_drinks,
-  SUM(i."quantity" * i."ticketCost")::int AS tickets
+  SUM(i."quantity")::int AS ordered_drinks,
+  SUM(CASE WHEN od."status" = 'CANCELLED' THEN i."quantity" ELSE 0 END)::int AS cancelled_drinks,
+  SUM(CASE WHEN od."status" <> 'CANCELLED' THEN i."quantity" ELSE 0 END)::int AS total_drinks,
+  SUM(CASE WHEN od."status" <> 'CANCELLED' THEN i."quantity" * i."ticketCost" ELSE 0 END)::int AS tickets
 FROM "Order" od
 JOIN "OrderItem" i ON i."orderId" = od."id"
 JOIN "Drink" d     ON d."id" = i."drinkId"
-WHERE od."eventId" = :event_id AND od."status" <> 'CANCELLED'
+WHERE od."eventId" = :event_id
 GROUP BY d."name", d."category"
 ORDER BY total_drinks DESC, d."name";
 

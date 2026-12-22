@@ -4,9 +4,10 @@ import { useLiveUpdates, useServerStatus } from './hooks';
 import { Manage } from './Manage';
 import { OpenOrders } from './OpenOrders';
 import { OrderEntry } from './OrderEntry';
+import { Summary } from './Summary';
 import { store } from './util';
 
-type Tab = 'order' | 'open' | 'manage';
+type Tab = 'order' | 'open' | 'summary' | 'manage';
 const WORKSTATIONS = ['A', 'B', 'C'];
 
 function loadCached<T>(key: string, fallback: T): T {
@@ -16,6 +17,15 @@ function loadCached<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function GearIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
 }
 
 export function App() {
@@ -116,7 +126,7 @@ export function App() {
         <nav>
           <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
           <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
-          <button className={`btn ${tab === 'manage' ? 'primary' : ''}`} onClick={() => setTab('manage')}>Manage</button>
+          <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
         </nav>
         <div className="head-right">
           <button className="btn small" onClick={() => { store.set('bar.workstation', ''); setWorkstation(null); }} title="Change workstation">
@@ -125,12 +135,22 @@ export function App() {
           <span className={`status ${online ? 'ok' : 'down'}`}>
             {online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}
           </span>
+          <button
+            className={`icon-btn ${tab === 'manage' ? 'active' : ''}`}
+            onClick={() => setTab(tab === 'manage' ? 'order' : 'manage')}
+            title="Manage events and drink lists"
+            aria-label="Manage"
+          >
+            <GearIcon />
+          </button>
         </div>
       </header>
       <main>
         {closed && tab !== 'manage' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
         {tab === 'manage' ? (
           <Manage events={events} eventId={eventId} onSelectEvent={setEventId} onChanged={refreshAll} />
+        ) : tab === 'summary' ? (
+          <Summary events={events} currentEventId={eventId} />
         ) : eventId === null ? (
           <p className="muted">No active event. Create or activate one under "Manage", then "Events".</p>
         ) : tab === 'order' ? (
