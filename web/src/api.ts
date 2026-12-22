@@ -23,6 +23,14 @@ export type Report = {
   perDrink: { drink: string; category: string; orderedDrinks: number; cancelledDrinks: number; totalDrinks: number; tickets: number }[];
   perWorkstation: { workstation: string; orders: number; drinks: number; tickets: number }[];
 };
+export type HandIn = {
+  id: string;
+  eventId: number;
+  quantity: number;
+  workstation: string;
+  createdAtClient: string;
+  note: string | null;
+};
 export type Drink = { id: number; name: string; category: string; active: boolean };
 export type MenuRow = {
   id: number;
@@ -90,6 +98,14 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 export const api = {
   events: () => request<EventRow[]>('GET', '/api/events'),
   menu: (eventId: number) => request<MenuRow[]>('GET', `/api/events/${eventId}/menu`),
+
+  handIns: (eventId: number) => request<HandIn[]>('GET', `/api/events/${eventId}/hand-ins`),
+  createHandIn: (b: { id: string; eventId: number; quantity: number; workstation: string; createdAtClient: string }) =>
+    request<{ id: string; duplicate: boolean }>('POST', '/api/hand-ins', b),
+  deleteHandIn: (id: string) => request<{ ok: true }>('DELETE', `/api/hand-ins/${id}`),
+  closeEvent: (eventId: number, comment?: string) =>
+    request<{ closedAt: string }>('POST', `/api/events/${eventId}/close`, { comment: comment || undefined }),
+  reopenEvent: (eventId: number) => request<{ ok: true }>('POST', `/api/events/${eventId}/reopen`),
 
   report: (eventId: number) => request<Report>('GET', `/api/events/${eventId}/report`),
 

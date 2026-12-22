@@ -4,10 +4,11 @@ import { useLiveUpdates, useServerStatus } from './hooks';
 import { Manage } from './Manage';
 import { OpenOrders } from './OpenOrders';
 import { OrderEntry } from './OrderEntry';
+import { Closing } from './Closing';
 import { Summary } from './Summary';
 import { store } from './util';
 
-type Tab = 'order' | 'open' | 'summary' | 'manage';
+type Tab = 'order' | 'open' | 'summary' | 'closing' | 'manage';
 const WORKSTATIONS = ['A', 'B', 'C'];
 
 function loadCached<T>(key: string, fallback: T): T {
@@ -78,7 +79,7 @@ export function App() {
 
   // Someone changed the drink list or the events on another workstation: reload
   useLiveUpdates((msg) => {
-    if (msg.type === 'menu_changed' || msg.type === 'events_changed' || msg.type === 'event_closed') {
+    if (msg.type === 'menu_changed' || msg.type === 'events_changed' || msg.type === 'event_closed' || msg.type === 'event_reopened') {
       loadEvents();
       loadMenu();
     }
@@ -113,12 +114,13 @@ export function App() {
     order: ['New order', 'Tap the drinks, then confirm. The order goes straight to the bar queue.'],
     open: ['Open orders', 'Orders in preparation and the latest delivered, from all workstations.'],
     summary: ['Summary', 'Ordered drinks and tickets for any event.'],
+    closing: ['Closing', 'Tickets handed in against tickets expected.'],
     manage: ['Manage', 'Events, drink lists and ticket costs.'],
   };
   const [title, subtitle] = titles[tab];
 
   return (
-    <div className={`shell ${tab === 'order' ? 'fit' : ''}`}>
+    <div className={`shell ${tab === 'order' || tab === 'closing' ? 'fit' : ''}`}>
       <header className="topbar">
         <div className="titleblock">
           <div className="eyebrow">
@@ -138,6 +140,7 @@ export function App() {
           <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
           <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
           <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
+          <button className={`btn ${tab === 'closing' ? 'primary' : ''}`} onClick={() => setTab('closing')}>Closing</button>
         </nav>
         <div className="top-actions">
           {activeEvents.length > 1 ? (
@@ -161,11 +164,13 @@ export function App() {
         </div>
       </header>
       <main>
-        {closed && tab !== 'manage' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
+        {closed && tab !== 'manage' && tab !== 'closing' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
         {tab === 'manage' ? (
           <Manage events={events} eventId={eventId} onSelectEvent={setEventId} onChanged={refreshAll} />
         ) : tab === 'summary' ? (
           <Summary events={events} currentEventId={eventId} />
+        ) : tab === 'closing' ? (
+          <Closing event={event} workstation={workstation} onChanged={refreshAll} />
         ) : eventId === null ? (
           <p className="muted">No active event. Create or activate one under the gear icon, then "Events".</p>
         ) : tab === 'order' ? (

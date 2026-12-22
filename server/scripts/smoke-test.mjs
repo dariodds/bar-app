@@ -161,6 +161,17 @@ const delNew = await call('DELETE', `/api/events/${newEvent.id}`);
 check('an empty test event can be deleted', delNew.status === 200, JSON.stringify(delNew));
 await call('PATCH', `/api/drinks/${drink.json.id}`, { active: false }); // keep the catalogue tidy
 
+// ---------- hand-in correction ----------
+const extraHand = { ...hand, id: randomUUID(), quantity: 7 };
+const extraRes = await call('POST', '/api/hand-ins', extraHand);
+check('extra hand-in created', extraRes.status === 201, JSON.stringify(extraRes));
+const delHand = await call('DELETE', `/api/hand-ins/${extraHand.id}`);
+check('a hand-in can be removed again', delHand.status === 200, JSON.stringify(delHand));
+const afterDel = (await call('GET', `/api/events/${ev.id}/report`)).json?.summary;
+check('removing a hand-in changes the total back', afterDel?.handedInTickets === 4, JSON.stringify(afterDel));
+const delUnknown = await call('DELETE', `/api/hand-ins/${randomUUID()}`);
+check('removing an unknown hand-in gives 404', delUnknown.status === 404);
+
 // ---------- closing the event (last, because nothing can change afterwards) ----------
 const closed = await call('POST', `/api/events/${ev.id}/close`, { comment: 'smoke test' });
 check('event closes with the right figures', closed.status === 201 && closed.json?.expectedTickets === expected && closed.json?.handedInTickets === 4 && closed.json?.difference === 4 - expected, JSON.stringify(closed));
@@ -176,6 +187,23 @@ const afterMenu = await call('PATCH', `/api/events/${ev.id}/menu/${beer.drinkId}
 check('no drink list changes after closing (409)', afterMenu.status === 409, JSON.stringify(afterMenu));
 const closedSum = (await call('GET', `/api/events/${ev.id}/report`)).json?.summary;
 check('report shows the event as closed', closedSum?.closed === true, JSON.stringify(closedSum));
+const delClosed = await call('DELETE', `/api/hand-ins/${hand.id}`);
+check('no removing hand-ins after closing (409)', delClosed.status === 409, JSON.stringify(delClosed));
+
+// ---------- reopen ----------
+const notClosed = await call('POST', `/api/events/${newEvent.id}/reopen`);
+check('reopening an event that is not closed is refused (409)', notClosed.status === 409 || notClosed.status === 404, JSON.stringify(notClosed));
+const reopened = await call('POST', `/api/events/${ev.id}/reopen`);
+check('reopen works', reopened.status === 200 && reopened.json?.ok === true, JSON.stringify(reopened));
+const reopenedSum = (await call('GET', `/api/events/${ev.id}/report`)).json;
+check('after reopening the event is open again and keeps its orders and hand-ins', reopenedSum?.summary?.closed === false && reopenedSum?.closing === null && reopenedSum?.summary?.handedInTickets === 4 && reopenedSum?.summary?.expectedTickets === expected, JSON.stringify(reopenedSum?.summary));
+const reopenedAgain = await call('POST', `/api/events/${ev.id}/reopen`);
+check('reopening twice is refused (409)', reopenedAgain.status === 409);
+const lateHand = await call('POST', '/api/hand-ins', { ...hand, id: randomUUID(), quantity: 2 });
+check('hand-ins are possible again after reopening', lateHand.status === 201, JSON.stringify(lateHand));
+const closedTwice = await call('POST', `/api/events/${ev.id}/close`, { comment: 'closed again' });
+check('the event can be closed again with the new figures', closedTwice.status === 201 && closedTwice.json?.handedInTickets === 6 && closedTwice.json?.difference === 6 - expected, JSON.stringify(closedTwice));
+
 await call('PATCH', `/api/events/${ev.id}`, { active: false }); // tidy: finished test events leave the pickers
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);

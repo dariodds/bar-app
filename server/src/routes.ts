@@ -292,6 +292,17 @@ export async function registerRoutes(app: FastifyInstance) {
     return reply.code(201).send({ id: b.id, duplicate: false });
   });
 
+  /** Correct a mistake: a hand-in entered by accident can be removed, as long as the event is not closed. */
+  app.delete('/api/hand-ins/:id', async (req) => {
+    const { id: handInId } = parse(z.object({ id: uuid }), req.params);
+    const handIn = await prisma.ticketHandIn.findUnique({ where: { id: handInId } });
+    if (!handIn) throw new HttpError(404, 'Hand-in not found');
+    await assertEventOpen(handIn.eventId);
+    await prisma.ticketHandIn.deleteMany({ where: { id: handInId } });
+    publish({ type: 'handin_deleted', eventId: handIn.eventId });
+    return { ok: true };
+  });
+
   app.get('/api/events/:eventId/hand-ins', async (req) => {
     const { eventId } = parse(z.object({ eventId: id }), req.params);
     return prisma.ticketHandIn.findMany({
@@ -393,5 +404,20 @@ export async function registerRoutes(app: FastifyInstance) {
     });
     publish({ type: 'event_closed', eventId });
     return reply.code(201).send(closing);
+  });
+
+  // ---------- reopen a closed event (safety option) ----------
+  // Removes only the closing lock. Orders and hand-ins are kept; the event has to be closed again afterwards.
+  app.post('/api/events/:eventId/reopen', async (req) => {
+    const { eventId } = parse(z.object({ eventId: id }), req.params);
+    const removed = await prisma.$transaction(async (tx) => {
+      const closing = await tx.closing.findUnique({ where: { eventId } });
+      if (!closing) throw new HttpError(409, 'This event is not closed');
+      await tx.closing.delete({ where: { eventId } });
+      return closing;
+    });
+    req.log.warn({ eventId, removedClosing: removed }, 'event reopened');
+    publish({ type: 'event_reopened', eventId });
+    return { ok: true, removedClosing: removed };
   });
 }
