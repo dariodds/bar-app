@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, isActive, type EventRow, type Report } from './api';
 import { useLiveUpdates } from './hooks';
@@ -7,6 +8,30 @@ type Props = { events: EventRow[]; currentEventId: number | null };
 type Row = { name: string; detail: string; ordered: number; cancelled: number; served: number; tickets: number };
 
 const nf = (n: number) => n.toLocaleString();
+
+const ICONS: Record<string, ReactNode> = {
+  orders: (<><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></>),
+  drinks: (<><path d="M18 8h1a4 4 0 0 1 0 8h-1" /><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" /><line x1="6" y1="1" x2="6" y2="4" /><line x1="10" y1="1" x2="10" y2="4" /><line x1="14" y1="1" x2="14" y2="4" /></>),
+  tickets: (<><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></>),
+  cancelled: (<><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></>),
+  clock: (<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>),
+};
+
+function Kpi(props: { label: string; value: string; icon: string; tint: string; highlight?: boolean }) {
+  return (
+    <div className={`kpi ${props.highlight ? 'warn' : ''}`}>
+      <div className="kpi-top">
+        <span className="kpi-label">{props.label}</span>
+        <span className={`kpi-icon tint-${props.tint}`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {ICONS[props.icon]}
+          </svg>
+        </span>
+      </div>
+      <span className="kpi-value">{props.value}</span>
+    </div>
+  );
+}
 
 function eventLabel(e: EventRow) {
   return `${e.name} (${e.date.slice(0, 10)})${e.closing ? ' · closed' : ''}${isActive(e) ? '' : ' · inactive'}`;
@@ -93,7 +118,7 @@ export function Summary({ events, currentEventId }: Props) {
             {events.map((e) => <option key={e.id} value={e.id}>{eventLabel(e)}</option>)}
           </select>
         </label>
-        <div className="switch">
+        <div className="seg">
           <button className={`btn ${view === 'drink' ? 'primary' : ''}`} onClick={() => setView('drink')}>By drink</button>
           <button className={`btn ${view === 'category' ? 'primary' : ''}`} onClick={() => setView('category')}>By category</button>
         </div>
@@ -105,11 +130,11 @@ export function Summary({ events, currentEventId }: Props) {
       {s && (
         <>
           <div className="kpis">
-            <div className="kpi"><span className="kpi-value">{nf(s.orders)}</span><span className="kpi-label">Orders</span></div>
-            <div className="kpi"><span className="kpi-value">{nf(s.drinks)}</span><span className="kpi-label">Drinks served</span></div>
-            <div className="kpi"><span className="kpi-value">{nf(s.expectedTickets)}</span><span className="kpi-label">Tickets</span></div>
-            <div className="kpi"><span className="kpi-value">{nf(s.cancelledOrders)}</span><span className="kpi-label">Cancelled orders</span></div>
-            <div className={`kpi ${s.openOrders > 0 ? 'warn' : ''}`}><span className="kpi-value">{nf(s.openOrders)}</span><span className="kpi-label">In preparation</span></div>
+            <Kpi label="Orders" value={nf(s.orders)} icon="orders" tint="accent" />
+            <Kpi label="Drinks served" value={nf(s.drinks)} icon="drinks" tint="ok" />
+            <Kpi label="Tickets" value={nf(s.expectedTickets)} icon="tickets" tint="blue" />
+            <Kpi label="Cancelled orders" value={nf(s.cancelledOrders)} icon="cancelled" tint="danger" />
+            <Kpi label="In preparation" value={nf(s.openOrders)} icon="clock" tint="warn" highlight={s.openOrders > 0} />
           </div>
           <p className="muted small-text">
             Tickets handed in so far: {nf(s.handedInTickets)} · difference with the tickets above: {s.difference > 0 ? '+' : ''}{nf(s.difference)}

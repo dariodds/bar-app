@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type MenuRow } from './api';
 import { errorMessage, store, uuid } from './util';
 
-type Props = { eventId: number; workstation: string; menu: MenuRow[] };
+type Props = { eventId: number; workstation: string; menu: MenuRow[]; online: boolean | null };
 type Saved = { id: string; orderNumber: string; tickets: number; at: number };
 type LastOrder = { counts: Record<number, number> };
 
@@ -15,7 +15,7 @@ function formatNumber(ws: string, n: number) {
   return `${ws}-${String(n).padStart(3, '0')}`;
 }
 
-export function OrderEntry({ eventId, workstation, menu }: Props) {
+export function OrderEntry({ eventId, workstation, menu, online }: Props) {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [sending, setSending] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -169,6 +169,7 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
 
       <div className="bar">
         <div className="bar-info">
+          <span className={`live ${online ? '' : 'down'}`}>{online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}</span>
           <span className="total">
             {totalDrinks} drink{totalDrinks === 1 ? '' : 's'} · <b>{totalTickets}</b> tickets
           </span>

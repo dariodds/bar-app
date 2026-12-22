@@ -95,7 +95,7 @@ export function App() {
 
   if (!workstation) {
     return (
-      <div className="center">
+      <div className="shell center">
         <h1>Which workstation is this?</h1>
         <div className="grid stations">
           {WORKSTATIONS.map((w) => (
@@ -109,32 +109,38 @@ export function App() {
   const event = events.find((e) => e.id === eventId);
   const activeEvents = events.filter(isActive);
   const closed = !!event?.closing;
+  const titles: Record<Tab, [string, string]> = {
+    order: ['New order', 'Tap the drinks, then confirm. The order goes straight to the bar queue.'],
+    open: ['Open orders', 'Orders in preparation and the latest delivered, from all workstations.'],
+    summary: ['Summary', 'Ordered drinks and tickets for any event.'],
+    manage: ['Manage', 'Events, drink lists and ticket costs.'],
+  };
+  const [title, subtitle] = titles[tab];
 
   return (
-    <>
-      <header>
-        <div className="head-left">
-          <h1>Bar orders</h1>
+    <div className="shell">
+      <header className="topbar">
+        <div className="titleblock">
+          <div className="eyebrow">
+            <span>Bar orders</span>
+            <span className={`live ${online ? '' : 'down'}`}>
+              {online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}
+            </span>
+          </div>
+          <h1>{title}</h1>
+          <p className="subtitle">{subtitle}</p>
+        </div>
+        <div className="top-actions">
           {activeEvents.length > 1 ? (
-            <select value={eventId ?? ''} onChange={(e) => setEventId(Number(e.target.value))}>
+            <select value={eventId ?? ''} onChange={(e) => setEventId(Number(e.target.value))} aria-label="Event">
               {activeEvents.map((e) => <option key={e.id} value={e.id}>{e.name}{e.closing ? ' (closed)' : ''}</option>)}
             </select>
           ) : (
-            <span className="muted-light">{event?.name ?? 'No active event'}</span>
+            <span className="event-chip">{event?.name ?? 'No active event'}</span>
           )}
-        </div>
-        <nav>
-          <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
-          <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
-          <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
-        </nav>
-        <div className="head-right">
           <button className="btn small" onClick={() => { store.set('bar.workstation', ''); setWorkstation(null); }} title="Change workstation">
             WS {workstation}
           </button>
-          <span className={`status ${online ? 'ok' : 'down'}`}>
-            {online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}
-          </span>
           <button
             className={`icon-btn ${tab === 'manage' ? 'active' : ''}`}
             onClick={() => setTab(tab === 'manage' ? 'order' : 'manage')}
@@ -145,6 +151,13 @@ export function App() {
           </button>
         </div>
       </header>
+      <div className="subnav">
+        <nav className="seg">
+          <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
+          <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
+          <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
+        </nav>
+      </div>
       <main>
         {closed && tab !== 'manage' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
         {tab === 'manage' ? (
@@ -152,13 +165,13 @@ export function App() {
         ) : tab === 'summary' ? (
           <Summary events={events} currentEventId={eventId} />
         ) : eventId === null ? (
-          <p className="muted">No active event. Create or activate one under "Manage", then "Events".</p>
+          <p className="muted">No active event. Create or activate one under the gear icon, then "Events".</p>
         ) : tab === 'order' ? (
-          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} menu={menu} />
+          <OrderEntry key={eventId} eventId={eventId} workstation={workstation} menu={menu} online={online} />
         ) : (
           <OpenOrders eventId={eventId} workstation={workstation} />
         )}
       </main>
-    </>
+    </div>
   );
 }

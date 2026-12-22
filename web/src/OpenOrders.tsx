@@ -84,19 +84,23 @@ export function OpenOrders({ eventId, workstation }: Props) {
   return (
     <div className="open">
       <div className="switch">
-        <button className={`btn ${view === 'open' ? 'primary' : ''}`} onClick={() => setView('open')}>
-          In preparation {view === 'open' ? `(${orders.length})` : ''}
-        </button>
-        <button className={`btn ${view === 'delivered' ? 'primary' : ''}`} onClick={() => setView('delivered')}>
-          Last delivered
-        </button>
+        <div className="seg">
+          <button className={`btn ${view === 'open' ? 'primary' : ''}`} onClick={() => setView('open')}>
+            In preparation {view === 'open' ? `(${orders.length})` : ''}
+          </button>
+          <button className={`btn ${view === 'delivered' ? 'primary' : ''}`} onClick={() => setView('delivered')}>
+            Last delivered
+          </button>
+        </div>
         <span className="spacer" />
-        <button className={`btn ${!onlyMine ? 'primary' : ''}`} onClick={() => chooseScope(false)}>
-          All workstations
-        </button>
-        <button className={`btn ${onlyMine ? 'primary' : ''}`} onClick={() => chooseScope(true)}>
-          Only mine ({workstation})
-        </button>
+        <div className="seg">
+          <button className={`btn ${!onlyMine ? 'primary' : ''}`} onClick={() => chooseScope(false)}>
+            All workstations
+          </button>
+          <button className={`btn ${onlyMine ? 'primary' : ''}`} onClick={() => chooseScope(true)}>
+            Only mine ({workstation})
+          </button>
+        </div>
       </div>
       {error && <div className="banner err">{error}</div>}
       {orders.length === 0 && <p className="muted">{view === 'open' ? 'Nothing waiting.' : 'No delivered orders yet.'}</p>}
@@ -109,7 +113,11 @@ export function OpenOrders({ eventId, workstation }: Props) {
             <div key={o.id} className={`card ${level}`}>
               <div className="card-head">
                 <b>{o.orderNumber}</b>
-                <span className="muted">{view === 'open' ? `${waiting} min` : new Date(o.createdAtClient).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                {view === 'open' ? (
+                  <span className={`pill ${level || ''}`}>{waiting} min</span>
+                ) : (
+                  <span className="pill muted">{new Date(o.createdAtClient).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                )}
               </div>
               <ul>
                 {o.items.map((i) => (

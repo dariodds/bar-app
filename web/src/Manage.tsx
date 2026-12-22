@@ -72,9 +72,11 @@ export function Manage(props: Props) {
   return (
     <div className="manage">
       <div className="switch">
-        <button className={`btn ${sub === 'menu' ? 'primary' : ''}`} onClick={() => setSub('menu')}>Drink list of the event</button>
-        <button className={`btn ${sub === 'events' ? 'primary' : ''}`} onClick={() => setSub('events')}>Events</button>
-        <button className={`btn ${sub === 'drinks' ? 'primary' : ''}`} onClick={() => setSub('drinks')}>All drinks</button>
+        <div className="seg">
+          <button className={`btn ${sub === 'menu' ? 'primary' : ''}`} onClick={() => setSub('menu')}>Drink list of the event</button>
+          <button className={`btn ${sub === 'events' ? 'primary' : ''}`} onClick={() => setSub('events')}>Events</button>
+          <button className={`btn ${sub === 'drinks' ? 'primary' : ''}`} onClick={() => setSub('drinks')}>All drinks</button>
+        </div>
       </div>
       {sub === 'menu' && <MenuAdmin {...props} />}
       {sub === 'events' && <EventsAdmin {...props} />}
