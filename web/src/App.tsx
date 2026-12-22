@@ -127,9 +127,18 @@ export function App() {
               {online === null ? 'Checking...' : online ? 'Connected' : 'OFFLINE'}
             </span>
           </div>
-          <h1>{title}</h1>
-          <p className="subtitle">{subtitle}</p>
+          {tab === 'manage' && (
+            <>
+              <h1>{title}</h1>
+              <p className="subtitle">{subtitle}</p>
+            </>
+          )}
         </div>
+        <nav className="seg main-nav">
+          <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
+          <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
+          <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
+        </nav>
         <div className="top-actions">
           {activeEvents.length > 1 ? (
             <select value={eventId ?? ''} onChange={(e) => setEventId(Number(e.target.value))} aria-label="Event">
@@ -151,13 +160,6 @@ export function App() {
           </button>
         </div>
       </header>
-      <div className="subnav">
-        <nav className="seg">
-          <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
-          <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
-          <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
-        </nav>
-      </div>
       <main>
         {closed && tab !== 'manage' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
         {tab === 'manage' ? (

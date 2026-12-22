@@ -44,13 +44,18 @@ input:focus, select:focus { outline: 3px solid var(--accent-soft); border-color:
 .center { text-align: center; padding-top: 70px; }
 .center h1 { margin-bottom: 24px; }
 
-.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 17px; }
 .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
 .titleblock h1 { margin-top: 2px; }
 .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .event-chip { padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); font-weight: 500; }
 .top-actions select { min-width: 200px; }
+.top-actions select, .top-actions .event-chip, .top-actions .btn, .top-actions .icon-btn { height: 48px; box-sizing: border-box; }
+.top-actions .event-chip { display: flex; align-items: center; padding: 0 16px; }
+.top-actions .btn { padding: 0 18px; display: flex; align-items: center; font-size: 16px; }
+.top-actions .icon-btn { width: 48px; }
+.main-nav .btn { height: 52px; padding: 0 26px; }
 
 .live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--ok-soft); color: var(--ok-text); }
 .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
@@ -62,7 +67,6 @@ input:focus, select:focus { outline: 3px solid var(--accent-soft); border-color:
 .icon-btn:hover { color: var(--accent-dark); border-color: var(--accent); }
 .icon-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
 
-.subnav { margin: 22px 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 main { max-width: 1400px; }
 
 /* ------------------------------------------------------------------ buttons and segmented controls */
@@ -157,8 +161,7 @@ input.cost { width: 92px; }
 /* ------------------------------------------------------------------ new order: one screen, no scrolling */
 .fit { height: calc(100vh - 28px); display: flex; flex-direction: column; overflow: hidden; padding-bottom: 22px; }
 .fit .subtitle { display: none; }
-.fit h1 { font-size: 28px; }
-.fit .subnav { margin: 12px 0 14px; }
+.fit .topbar { margin-bottom: 14px; }
 .fit main { flex: 1; min-height: 0; display: flex; flex-direction: column; max-width: none; }
 .fit .banner { flex: none; }
 
