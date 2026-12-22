@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, type MenuRow, type OrderType } from './api';
+import { api, ApiError, type MenuRow } from './api';
 import { errorMessage, store, uuid } from './util';
 
 type Props = { eventId: number; workstation: string; menu: MenuRow[] };
@@ -17,8 +17,6 @@ function formatNumber(ws: string, n: number) {
 
 export function OrderEntry({ eventId, workstation, menu }: Props) {
   const [counts, setCounts] = useState<Record<number, number>>({});
-  const [table, setTable] = useState('');
-  const [type, setType] = useState<OrderType>('NORMAL');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -42,7 +40,7 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
 
   const lines = menu.filter((m) => (counts[m.drinkId] ?? 0) > 0);
   const totalDrinks = lines.reduce((s, m) => s + counts[m.drinkId], 0);
-  const totalTickets = type === 'FREE' ? 0 : lines.reduce((s, m) => s + counts[m.drinkId] * m.ticketCost, 0);
+  const totalTickets = lines.reduce((s, m) => s + counts[m.drinkId] * m.ticketCost, 0);
 
   const change = (drinkId: number, delta: number) =>
     setCounts((c) => {
@@ -55,8 +53,6 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
 
   const reset = () => {
     setCounts({});
-    setTable('');
-    setType('NORMAL');
     setError('');
   };
 
@@ -75,8 +71,6 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
             eventId,
             workstation,
             orderNumber: formatNumber(workstation, n),
-            type,
-            tableNumber: table.trim() || undefined,
             createdAtClient: new Date().toISOString(),
             items: lines.map((m) => ({ drinkId: m.drinkId, quantity: counts[m.drinkId] })),
           });
@@ -164,11 +158,6 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
 
       <div className="bar">
         <div className="bar-info">
-          <input className="table-input" placeholder="Table (optional)" value={table} onChange={(e) => setTable(e.target.value)} maxLength={20} />
-          <label className="free">
-            <input type="checkbox" checked={type === 'FREE'} onChange={(e) => setType(e.target.checked ? 'FREE' : 'NORMAL')} />
-            Free (no tickets)
-          </label>
           <span className="total">
             {totalDrinks} drink{totalDrinks === 1 ? '' : 's'} · <b>{totalTickets}</b> tickets
           </span>

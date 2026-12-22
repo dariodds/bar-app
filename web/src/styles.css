@@ -43,7 +43,6 @@ header .btn { background: #2b323b; color: #fff; border-color: #3a424d; }
 
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 3px solid #2563eb; padding: 10px 20px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; z-index: 6; }
 .bar-info, .bar-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-.table-input { padding: 12px; font-size: 16px; border: 2px solid #c7ccd3; border-radius: 10px; width: 170px; }
 .free { display: flex; gap: 6px; align-items: center; font-size: 16px; }
 .total { font-size: 20px; }
 .bar .primary { font-size: 20px; padding: 16px 26px; }

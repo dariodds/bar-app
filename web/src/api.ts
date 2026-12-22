@@ -18,7 +18,6 @@ export type MenuRow = {
   drink: { name: string; category: string };
 };
 export type OrderStatus = 'IN_PREPARATION' | 'DELIVERED' | 'CANCELLED';
-export type OrderType = 'NORMAL' | 'FREE';
 export type CancelReason =
   | 'CUSTOMER_REQUEST'
   | 'DRINK_UNAVAILABLE'
@@ -29,9 +28,7 @@ export type OrderRow = {
   id: string;
   orderNumber: string;
   workstation: string;
-  type: OrderType;
   status: OrderStatus;
-  tableNumber: string | null;
   createdAtClient: string;
   items: { id: number; drinkId: number; quantity: number; ticketCost: number; drink: { name: string; category: string } }[];
 };
@@ -40,8 +37,6 @@ export type CreateOrderBody = {
   eventId: number;
   workstation: string;
   orderNumber: string;
-  type: OrderType;
-  tableNumber?: string;
   createdAtClient: string;
   items: { drinkId: number; quantity: number }[];
 };

@@ -18,11 +18,6 @@ enum OrderStatus {
   CANCELLED
 }
 
-enum OrderType {
-  NORMAL // paid with tickets: counts toward the event's expected tickets
-  FREE   // complimentary (staff, VIP, organisers): counts as drinks served, expects no tickets
-}
-
 enum CancelReason {
   CUSTOMER_REQUEST
   DRINK_UNAVAILABLE
@@ -83,9 +78,7 @@ model Order {
   eventId       Int
   workstation   String // e.g. "A" or "B"
   orderNumber   String // generated on the workstation, e.g. "A-001"
-  type          OrderType    @default(NORMAL)
   status        OrderStatus  @default(IN_PREPARATION)
-  tableNumber   String?
   createdAtClient DateTime // time the operator confirmed (workstation clock) - use for statistics
   receivedAt    DateTime     @default(now()) // time the server stored it
   deliveredAt   DateTime?

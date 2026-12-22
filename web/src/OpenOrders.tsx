@@ -119,9 +119,7 @@ export function OpenOrders({ eventId, workstation }: Props) {
                 ))}
               </ul>
               <div className="muted small-text">
-                {o.type === 'FREE' ? 'FREE · ' : ''}
-                {o.tableNumber ? `Table ${o.tableNumber} · ` : ''}
-                {o.workstation}
+                WS {o.workstation}
               </div>
               <div className="card-actions">
                 {view === 'open' && (
