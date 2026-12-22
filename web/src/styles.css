@@ -101,3 +101,5 @@ input.cost { width: 90px; }
 .kpi-label { color: #5b6470; font-size: 14px; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tfoot td { font-weight: 800; border-top: 2px solid #e5e7eb; border-bottom: 0; }
+
+.clear-btn { min-width: 140px; }

@@ -18,6 +18,7 @@ function formatNumber(ws: string, n: number) {
 export function OrderEntry({ eventId, workstation, menu }: Props) {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [sending, setSending] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<Saved | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -27,6 +28,16 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // "Really clear?" is only valid for 4 seconds, and not any more once the order changes
+  useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
+  useEffect(() => {
+    setConfirmClear(false);
+  }, [counts]);
 
   const byCategory = useMemo(() => {
     const groups = new Map<string, MenuRow[]>();
@@ -164,7 +175,16 @@ export function OrderEntry({ eventId, workstation, menu }: Props) {
         </div>
         <div className="bar-actions">
           <button className="btn" onClick={repeat} disabled={!lastOrder.current}>Repeat last</button>
-          <button className="btn" onClick={reset} disabled={sending}>Clear</button>
+          <button
+            className={`btn clear-btn ${confirmClear ? 'danger' : ''}`}
+            onClick={() => {
+              if (confirmClear) reset();
+              else setConfirmClear(true);
+            }}
+            disabled={sending || totalDrinks === 0}
+          >
+            {confirmClear ? 'Really clear?' : 'Clear'}
+          </button>
           <button className="btn primary" onClick={confirm} disabled={totalDrinks === 0 || sending}>
             {sending ? 'Saving...' : totalDrinks === 0 ? 'Add drinks' : 'Confirm order'}
           </button>
