@@ -161,6 +161,15 @@ const delNew = await call('DELETE', `/api/events/${newEvent.id}`);
 check('an empty test event can be deleted', delNew.status === 200, JSON.stringify(delNew));
 await call('PATCH', `/api/drinks/${drink.json.id}`, { active: false }); // keep the catalogue tidy
 
+// ---------- order list (verification screen) ----------
+const listRes = await call('GET', `/api/events/${ev.id}/order-list`);
+const orderList = Array.isArray(listRes.json) ? listRes.json : [];
+const listReport = (await call('GET', `/api/events/${ev.id}/report`)).json?.summary;
+check('order list: every order of the event is listed', listRes.status === 200 && orderList.length === listReport?.orders + listReport?.cancelledOrders, `${orderList.length} listed, report ${listReport?.orders}+${listReport?.cancelledOrders}`);
+check('order list: drink counts of the orders that count add up to the report', orderList.filter((o) => o.status !== 'CANCELLED').reduce((n, o) => n + o.drinks, 0) === listReport?.drinks, JSON.stringify(orderList));
+check('order list: cancelled orders are marked', orderList.some((o) => o.status === 'CANCELLED') && orderList.every((o) => typeof o.orderNumber === 'string'));
+check('order list: workstation and date time are present, newest first', orderList.every((o) => typeof o.workstation === 'string' && !Number.isNaN(Date.parse(o.createdAtClient))) && orderList.every((o, i) => i === 0 || Date.parse(orderList[i - 1].createdAtClient) >= Date.parse(o.createdAtClient)), JSON.stringify(orderList.map((o) => [o.workstation, o.createdAtClient])));
+
 // ---------- hand-in correction ----------
 const extraHand = { ...hand, id: randomUUID(), quantity: 7 };
 const extraRes = await call('POST', '/api/hand-ins', extraHand);

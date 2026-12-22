@@ -31,6 +31,7 @@ export type HandIn = {
   createdAtClient: string;
   note: string | null;
 };
+export type OrderListRow = { id: string; orderNumber: string; workstation: string; status: OrderStatus; createdAtClient: string; drinks: number };
 export type Drink = { id: number; name: string; category: string; active: boolean };
 export type MenuRow = {
   id: number;
@@ -136,6 +137,7 @@ export const api = {
     if (q.limit) params.set('limit', String(q.limit));
     return request<OrderRow[]>('GET', `/api/events/${eventId}/orders?${params}`);
   },
+  orderList: (eventId: number) => request<OrderListRow[]>('GET', `/api/events/${eventId}/order-list`),
   createOrder: (body: CreateOrderBody) =>
     request<{ id: string; orderNumber: string; status: OrderStatus; duplicate: boolean }>('POST', '/api/orders', body),
   deliver: (id: string, workstation: string) =>

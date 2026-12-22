@@ -168,6 +168,21 @@ export async function registerRoutes(app: FastifyInstance) {
     });
   });
 
+  /** Light list for the verification screen: every order of the event (no limit), newest first. */
+  app.get('/api/events/:eventId/order-list', async (req) => {
+    const { eventId } = parse(z.object({ eventId: id }), req.params);
+    return prisma.$queryRaw<
+      { id: string; orderNumber: string; workstation: string; status: string; createdAtClient: Date; drinks: number }[]
+    >`
+      SELECT od."id", od."orderNumber", od."workstation", od."status"::text AS status, od."createdAtClient",
+             COALESCE(SUM(i."quantity"), 0)::int AS drinks
+      FROM "Order" od
+      LEFT JOIN "OrderItem" i ON i."orderId" = od."id"
+      WHERE od."eventId" = ${eventId}
+      GROUP BY od."id", od."orderNumber", od."workstation", od."status", od."createdAtClient"
+      ORDER BY od."createdAtClient" DESC, od."orderNumber" DESC`;
+  });
+
   const idParam = z.object({ id: uuid });
 
   app.post('/api/orders/:id/deliver', async (req) => {

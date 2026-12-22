@@ -4,11 +4,12 @@ import { useLiveUpdates, useServerStatus } from './hooks';
 import { Manage } from './Manage';
 import { OpenOrders } from './OpenOrders';
 import { OrderEntry } from './OrderEntry';
+import { AllOrders } from './AllOrders';
 import { Closing } from './Closing';
 import { Summary } from './Summary';
 import { store } from './util';
 
-type Tab = 'order' | 'open' | 'summary' | 'closing' | 'manage';
+type Tab = 'order' | 'open' | 'list' | 'summary' | 'closing' | 'manage';
 const WORKSTATIONS = ['A', 'B', 'C'];
 
 function loadCached<T>(key: string, fallback: T): T {
@@ -113,6 +114,7 @@ export function App() {
   const titles: Record<Tab, [string, string]> = {
     order: ['New order', 'Tap the drinks, then confirm. The order goes straight to the bar queue.'],
     open: ['Open orders', 'Orders in preparation and the latest delivered, from all workstations.'],
+    list: ['All orders', 'Every order of the event: number and drinks.'],
     summary: ['Summary', 'Ordered drinks and tickets for any event.'],
     closing: ['Closing', 'Tickets handed in against tickets expected.'],
     manage: ['Manage', 'Events, drink lists and ticket costs.'],
@@ -139,6 +141,7 @@ export function App() {
         <nav className="seg main-nav">
           <button className={`btn ${tab === 'order' ? 'primary' : ''}`} onClick={() => setTab('order')}>New order</button>
           <button className={`btn ${tab === 'open' ? 'primary' : ''}`} onClick={() => setTab('open')}>Open orders</button>
+          <button className={`btn ${tab === 'list' ? 'primary' : ''}`} onClick={() => setTab('list')}>All orders</button>
           <button className={`btn ${tab === 'summary' ? 'primary' : ''}`} onClick={() => setTab('summary')}>Summary</button>
           <button className={`btn ${tab === 'closing' ? 'primary' : ''}`} onClick={() => setTab('closing')}>Closing</button>
         </nav>
@@ -163,12 +166,14 @@ export function App() {
           </button>
         </div>
       </header>
-      <main>
+      <main className={tab === 'list' ? 'wide' : ''}>
         {closed && tab !== 'manage' && tab !== 'closing' && <div className="banner err">This event is closed: no more orders can be entered.</div>}
         {tab === 'manage' ? (
           <Manage events={events} eventId={eventId} onSelectEvent={setEventId} onChanged={refreshAll} />
         ) : tab === 'summary' ? (
           <Summary events={events} currentEventId={eventId} />
+        ) : tab === 'list' && eventId !== null ? (
+          <AllOrders key={eventId} eventId={eventId} />
         ) : tab === 'closing' ? (
           <Closing event={event} workstation={workstation} onChanged={refreshAll} />
         ) : eventId === null ? (
