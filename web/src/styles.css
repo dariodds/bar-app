@@ -241,3 +241,6 @@ input.cost { width: 92px; }
 .order-table tr.cancelled .order-id { text-decoration: line-through; font-weight: 500; }
 .order-table tr.cancelled .order-drinks { color: var(--muted); font-weight: 500; }
 .shell main.wide { max-width: none; }
+
+/* single-purpose screens (/order and /pickup): the screen name sits where the tab selector is in the full app */
+.screen-name { font-size: 28px; }
